@@ -136,6 +136,8 @@ namespace GHelper
             labelGammaTitle = new Label();
             panelVersion = new Panel();
             buttonEnergySaver = new RButton();
+            buttonAmdOled = new RButton();
+            buttonArmoury = new RButton();
             labelVersion = new Label();
             buttonHDRControl = new RButton();
             panelMatrix.SuspendLayout();
@@ -223,7 +225,7 @@ namespace GHelper
             checkMatrixLid.TabIndex = 46;
             checkMatrixLid.Text = "Disable on lid close";
             checkMatrixLid.UseVisualStyleBackColor = true;
-            checkMatrixLid.Visible = false;
+            checkMatrixLid.Visible = true;
             // 
             // checkMatrix
             // 
@@ -1913,6 +1915,8 @@ namespace GHelper
             panelVersion.AutoSize = true;
             panelVersion.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             panelVersion.Controls.Add(buttonEnergySaver);
+            panelVersion.Controls.Add(buttonAmdOled);
+            panelVersion.Controls.Add(buttonArmoury);
             panelVersion.Controls.Add(labelVersion);
             panelVersion.Dock = DockStyle.Top;
             panelVersion.Location = new Point(11, 1837);
@@ -1942,6 +1946,50 @@ namespace GHelper
             buttonEnergySaver.TabIndex = 39;
             buttonEnergySaver.Text = "Energy Saver";
             buttonEnergySaver.UseVisualStyleBackColor = false;
+            // 
+            // buttonAmdOled
+            // 
+            buttonAmdOled.Activated = false;
+            buttonAmdOled.BackColor = SystemColors.ControlLight;
+            buttonAmdOled.BorderColor = Color.Transparent;
+            buttonAmdOled.BorderRadius = 2;
+            buttonAmdOled.Dock = DockStyle.Right;
+            buttonAmdOled.FlatAppearance.BorderSize = 0;
+            buttonAmdOled.FlatStyle = FlatStyle.Flat;
+            buttonAmdOled.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
+            buttonAmdOled.ForeColor = SystemColors.ControlDark;
+            buttonAmdOled.ImageAlign = ContentAlignment.MiddleLeft;
+            buttonAmdOled.Location = new Point(640, 5);
+            buttonAmdOled.Margin = new Padding(0);
+            buttonAmdOled.Name = "buttonAmdOled";
+            buttonAmdOled.Secondary = true;
+            buttonAmdOled.Size = new Size(180, 40);
+            buttonAmdOled.TabIndex = 39;
+            buttonAmdOled.Text = "AMD OledSaver";
+            buttonAmdOled.UseVisualStyleBackColor = false;
+            buttonAmdOled.Visible = false;
+            // 
+            // buttonArmoury
+            // 
+            buttonArmoury.Activated = false;
+            buttonArmoury.BackColor = SystemColors.ControlLight;
+            buttonArmoury.BorderColor = Color.Transparent;
+            buttonArmoury.BorderRadius = 2;
+            buttonArmoury.Dock = DockStyle.Right;
+            buttonArmoury.FlatAppearance.BorderSize = 0;
+            buttonArmoury.FlatStyle = FlatStyle.Flat;
+            buttonArmoury.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
+            buttonArmoury.ForeColor = SystemColors.ControlDark;
+            buttonArmoury.ImageAlign = ContentAlignment.MiddleLeft;
+            buttonArmoury.Location = new Point(640, 5);
+            buttonArmoury.Margin = new Padding(0);
+            buttonArmoury.Name = "buttonArmoury";
+            buttonArmoury.Secondary = true;
+            buttonArmoury.Size = new Size(180, 40);
+            buttonArmoury.TabIndex = 40;
+            buttonArmoury.Text = "ArmouryCrate";
+            buttonArmoury.UseVisualStyleBackColor = false;
+            buttonArmoury.Visible = false;            
             // 
             // labelVersion
             // 
@@ -2182,6 +2230,8 @@ namespace GHelper
         private Label labelVersion;
         private RBadgeButton buttonDonate;
         private RButton buttonEnergySaver;
+        private RButton buttonAmdOled;
+        private RButton buttonArmoury;
         private RButton buttonHDRControl;
     }
 }

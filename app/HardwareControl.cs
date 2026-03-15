@@ -251,6 +251,8 @@ public static class HardwareControl
         batteryRate = 0;
         gpuUse = -1;
 
+        if (Program.acpi is null) return;
+
         cpuFan = FanSensorControl.FormatFan(AsusFan.CPU, Program.acpi.GetFan(AsusFan.CPU));
         gpuFan = FanSensorControl.FormatFan(AsusFan.GPU, Program.acpi.GetFan(AsusFan.GPU));
         midFan = FanSensorControl.FormatFan(AsusFan.Mid, Program.acpi.GetFan(AsusFan.Mid));
@@ -276,6 +278,25 @@ public static class HardwareControl
                 batteryCharge = Math.Round(batteryCapacity, 1) + "%";
             }
         }
+    }
+
+    public static double GetBatteryChargePercentage()
+    {
+        double batteryCharge = 0;
+        try
+        {
+            ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT * FROM Win32_Battery");
+            foreach (ManagementObject battery in searcher.Get())
+            {
+                batteryCharge = Convert.ToDouble(battery["EstimatedChargeRemaining"]);
+                break; // Assuming only one battery
+            }
+        }
+        catch (ManagementException e)
+        {
+            Console.WriteLine("An error occurred while querying for WMI data: " + e.Message);
+        }
+        return batteryCharge;
     }
 
     public static bool IsUsedGPU(int threshold = 10)

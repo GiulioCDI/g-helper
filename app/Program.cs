@@ -12,6 +12,7 @@ using Ryzen;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using static NativeMethods;
 
 namespace GHelper
@@ -50,9 +51,23 @@ namespace GHelper
 
             if (action == "charge")
             {
-                if (AppConfig.IsZ13()) Aura.Init();
+                if (AppConfig.IsZ13())
+                {
+                    AsusHid.Write([
+                        [AsusHid.AURA_ID, 0xB9],
+                        Encoding.ASCII.GetBytes("]ASUS Tech.Inc."),
+                        [AsusHid.AURA_ID, 0x05, 0x20, 0x31, 0, 0x1A],
+                        [AsusHid.AURA_ID, 0xC0, 0x03, 0x01]
+                    ], "Init");
+                }
+
                 BatteryLimit();
-                InputDispatcher.StartupBacklight();
+                try
+                {
+                    InputDispatcher.StartupBacklight();
+                } catch (Exception ex) { 
+                    Logger.WriteLine($"Startup Backlight: {ex.Message}");
+                }
                 Application.Exit();
                 return;
             }
@@ -119,7 +134,7 @@ namespace GHelper
             settingsForm.InitAura();
             settingsForm.InitMatrix();
 
-            gpuControl.InitXGM();
+            XGM.Init();
 
             SetAutoModes(init: true);
 
@@ -181,6 +196,11 @@ namespace GHelper
                     break;
             }
 
+            Task.Run(() =>
+            {
+                settingsForm.VisualiseArmoury(AsusService.IsArmouryRunning());
+            });
+
             Application.Run();
 
         }
@@ -199,7 +219,13 @@ namespace GHelper
             if (e.Reason == SessionSwitchReason.SessionLogon || e.Reason == SessionSwitchReason.SessionUnlock)
             {
                 Logger.WriteLine("Session:" + e.Reason.ToString());
+                Aura.sessionLock = false;
                 ScreenControl.AutoScreen();
+            }
+            if (e.Reason == SessionSwitchReason.SessionLock)
+            {
+                Logger.WriteLine("Session:" + e.Reason.ToString());
+                Aura.sessionLock = true;
             }
         }
 
@@ -212,6 +238,7 @@ namespace GHelper
             {
                 case UserPreferenceCategory.General:
                     bool changed = settingsForm.InitTheme();
+                    settingsForm.InitContextMenuTheme();
                     settingsForm.VisualiseIcon();
 
                     if (changed)
@@ -289,7 +316,6 @@ namespace GHelper
 
         private static void SystemEvents_PowerModeChanged(object sender, PowerModeChangedEventArgs e)
         {
-            Logger.WriteLine($"Power Mode {e.Mode}: {SystemInformation.PowerStatus.PowerLineStatus}");
             if (e.Mode == PowerModes.Suspend)
             {
                 Logger.WriteLine("Power Mode Changed:" + e.Mode.ToString());
@@ -298,15 +324,19 @@ namespace GHelper
                 InputDispatcher.ShutdownStatusLed();
             }
 
+            if (SystemInformation.PowerStatus.PowerLineStatus == isPlugged) return;
+            Logger.WriteLine($"Power Mode {e.Mode}: {SystemInformation.PowerStatus.PowerLineStatus}");
+            
+            if (AppConfig.Is("disable_power_event")) return;
+
             int delay = AppConfig.Get("charger_delay");
             if (delay > 0)
             {
                 Logger.WriteLine($"Charger Delay: {delay}");
                 Thread.Sleep(delay);
+                if (SystemInformation.PowerStatus.PowerLineStatus == isPlugged) return;
             }
 
-            if (SystemInformation.PowerStatus.PowerLineStatus == isPlugged) return;
-            if (AppConfig.Is("disable_power_event")) return;
             SetAutoModes(powerChanged: true);
         }
 

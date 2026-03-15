@@ -12,7 +12,7 @@ namespace GHelper.Input
 
     public class InputDispatcher
     {
-        System.Timers.Timer timer = new System.Timers.Timer(1000);
+        System.Timers.Timer timer = new System.Timers.Timer(AppConfig.Get("keyboard_timeout_refresh", 1000));
         public static bool backlightActivity = true;
         public static bool lidClose = false;
         public static bool tentMode = false;
@@ -93,7 +93,7 @@ namespace GHelper.Input
 
             Program.acpi.DeviceInit();
 
-            if (!OptimizationService.IsRunning())
+            if (!AsusService.IsAsusOptimizationRunning())
             {
                 Program.acpi.DeviceGet(AsusACPI.CameraShutter);
                 listener = new KeyboardListener(HandleEvent);
@@ -192,6 +192,7 @@ namespace GHelper.Input
                 hook.RegisterHotKey(keyModifierAlt, Keys.F3);
                 hook.RegisterHotKey(keyModifierAlt, Keys.F4);
                 hook.RegisterHotKey(keyModifierAlt, Keys.F6);
+                hook.RegisterHotKey(keyModifierAlt, Keys.F9);
             }
 
             // FN-Lock group
@@ -495,6 +496,9 @@ namespace GHelper.Input
                         if (AppConfig.IsDUO()) SetScreenpad(10);
                         else SetBrightnessDimming(10);
                         break;
+                    case Keys.F9:
+                        Program.settingsForm.BeginInvoke(Program.settingsForm.allyControl.ToggleFPSLimit, true);
+                        break;
                     case Keys.F13:
                         ToggleScreenRate();
                         break;
@@ -554,7 +558,7 @@ namespace GHelper.Input
                     action = "aura";
                 if (name == "fnf5")
                     action = "performance";
-                if (name == "m3" && !OptimizationService.IsRunning())
+                if (name == "m3" && !AsusService.IsAsusOptimizationRunning())
                     action = "micmute";
                 if (name == "fnc")
                     action = "fnlock";
@@ -816,6 +820,7 @@ namespace GHelper.Input
                         return;
                     // The M4/ROG key.
                     case 56:
+                    case 147:
                         KeyProcess("m4");
                         return;
                     case 162:
@@ -895,7 +900,7 @@ namespace GHelper.Input
                 }
             }
 
-            if (!OptimizationService.IsRunning())
+            if (!AsusService.IsAsusOptimizationRunning())
                 HandleOptimizationEvent(EventID);
 
         }
@@ -1030,6 +1035,7 @@ namespace GHelper.Input
         {
             if (lidClose || tentMode) return;
             Aura.ApplyBrightness(GetBacklight(), "Auto", init);
+            backlightActivity = true;
         }
 
         public static void StartupBacklight()
@@ -1056,12 +1062,12 @@ namespace GHelper.Input
             else
                 AppConfig.Set("keyboard_brightness", backlight);
 
-            if (force || !OptimizationService.IsRunning())
+            if (force || !AsusService.IsAsusOptimizationRunning())
             {
                 Aura.ApplyBrightness(backlight, "HotKey");
             }
 
-            if (!OptimizationService.IsOSDRunning())
+            if (!AsusService.IsOSDRunning())
             {
                 string[] backlightNames = new string[] { Properties.Strings.BacklightOff, Properties.Strings.BacklightLow, Properties.Strings.BacklightMid, Properties.Strings.BacklightMax };
                 Program.toast.RunToast(backlightNames[backlight], delta > 0 ? ToastIcon.BacklightUp : ToastIcon.BacklightDown);
@@ -1154,20 +1160,33 @@ namespace GHelper.Input
             }
         }
 
-        private static void SetCamera(int status)
+        private static void SetCamera(int status, bool toast = true)
         {
             string asusPath = GetAsusPath();
+
+            var cameraStatus = AppConfig.Get("camera_status");
+            if (status == 2 && cameraStatus >= 0) status = cameraStatus > 0 ? 0 : 1;
+
             var result = ProcessHelper.RunCMD($"{asusPath}\\AsusHotkey.exe", $"-MFCameraCommand {status} 1 0", asusPath);
             var cameraLedStatus = Program.acpi.DeviceGet(AsusACPI.CameraLed);
             Logger.WriteLine("Camera LED: " + cameraLedStatus);
-            Program.toast.RunToast($"Camera " + ((cameraLedStatus != 1) ? "On" : "Off"));
             AppConfig.Set("camera_status", cameraLedStatus);
+            if (toast)
+            {
+                string statusText = cameraLedStatus switch
+                {
+                    0 => "On",
+                    1 => "Off",
+                    _ => "Toggled"
+                };
+                Program.toast.RunToast($"Camera {statusText}");
+            }
         }
 
         private static void InitCamera()
         {
             var cameraStatus = AppConfig.Get("camera_status");
-            if (cameraStatus >= 0) SetCamera(cameraStatus);
+            if (cameraStatus >= 0) SetCamera(cameraStatus, false);
         }
 
         private static System.Threading.Timer screenpadActionTimer;

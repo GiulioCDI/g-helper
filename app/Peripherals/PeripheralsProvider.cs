@@ -214,6 +214,8 @@ namespace GHelper.Peripherals
             DetectMouse(new HarpeAceAimLabEditionWired());
             DetectMouse(new HarpeAceExtremeWeird());
             DetectMouse(new HarpeAceMiniWired());
+            DetectMouse(new HarpeIIAceWireless());
+            DetectMouse(new HarpeIIAceWired());
             DetectMouse(new TUFM3());
             DetectMouse(new TUFM3GenII());
             DetectMouse(new TUFM5());
@@ -253,6 +255,10 @@ namespace GHelper.Peripherals
                 using (var stream = device.Open(config))
                 {
                     var response = new byte[64];
+                    stream.Write(new byte[] { 0x03, 0x12, 0x12, 0x01 });
+                    stream.Read(response);
+                    Logger.WriteLine("Omni Mouse ID1: " + Encoding.ASCII.GetString(response.Skip(5).Take(12).ToArray()));
+
                     stream.Write(new byte[] { 0x03, 0x12, 0x12, 0x02 });
                     stream.Read(response);
 
@@ -264,8 +270,12 @@ namespace GHelper.Peripherals
 
                     AsusMouse omniMouse = signatureStr switch
                     {
+                        var s when s.StartsWith("B241226660") => new HarpeAceMiniOmni(),                // B24122666061
                         var s when s.StartsWith("B23") => new HarpeAceAimLabEditionOmni(),              // B23072800062
                         var s when s.StartsWith("B241") => new HarpeAceAimLabEditionOmni(),             // B24122666771
+                        var s when s.StartsWith("B2501") => new HarpeAceAimLabEditionOmni(),            // B25010476524
+                        var s when s.StartsWith("B2504") => new HarpeAceAimLabEditionOmni(),            // B25043063148
+                        var s when s.StartsWith("S7") => new HarpeAceMiniOmni(),                        // S7MPKR053847
                         var s when s.StartsWith("B24") => new HarpeAceMiniOmni(),                       // B24082550833
                         var s when s.StartsWith("B25") => new HarpeAceMiniOmni(),                       // B25030817186
                         var s when s.StartsWith("R1") => new KerisWirelssAimpointOmni(),                // R13121351391
@@ -277,10 +287,11 @@ namespace GHelper.Peripherals
                         var s when s.StartsWith("20") => new StrixImpactIIIWirelessOmni(),              // 202405290700
                         var s when s.StartsWith("R8") => new GladiusIIIAimpointOmni(),                  // R82020155689
                         var s when s.StartsWith("R6") => new GladiusIIIAimpointOmni(),                  // R60120331787
+                        var s when s.StartsWith("RC") => new GladiusIIIAimpointOmni(),                  // RC1519430455
                         var s when s.StartsWith("R903") => new GladiusIIIAimpointOmni(),                // R90319215881
                         var s when s.StartsWith("R923") => new GladiusIIIAimpointOmni(),                // R92307410710
                         var s when s.StartsWith("R9") => new KerisWirelssAimpointOmni(),                // R90518300572
-                        var s when s.StartsWith("T5") => new HarpeAceExtremeOmni(),                      // T5MPKR018406
+                        var s when s.StartsWith("T5") => new HarpeAceExtremeOmni(),                     // T5MPKR018406
                         _ => new HarpeAceAimLabEditionOmni()
                     };
 

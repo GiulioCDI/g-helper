@@ -423,9 +423,9 @@ namespace GHelper
             sliderBrightness.Value = InputDispatcher.GetBacklight();
             sliderBrightness.ValueChanged += SliderBrightness_ValueChanged;
 
-            panelXMG.Visible = (Program.acpi.DeviceGet(AsusACPI.GPUXGConnected) == 1);
-            checkXMG.Checked = !(AppConfig.Get("xmg_light") == 0);
-            checkXMG.CheckedChanged += CheckXMG_CheckedChanged;
+            panelXGM.Visible = XGM.IsConnected();
+            checkXGM.Checked = !(AppConfig.Get("xmg_light") == 0);
+            checkXGM.CheckedChanged += CheckXGM_CheckedChanged;
 
             numericBacklightTime.Value = AppConfig.Get("keyboard_timeout", 60);
             numericBacklightPluggedTime.Value = AppConfig.Get("keyboard_ac_timeout", 0);
@@ -448,10 +448,13 @@ namespace GHelper
             checkStatusLed.CheckedChanged += CheckLEDStatus_CheckedChanged;
 
             var optimalBrightness = ScreenControl.GetOptimalBrightness();
-            checkOptimalBrightness.Visible = optimalBrightness >= 0;
-            checkOptimalBrightness.Checked = (optimalBrightness > 0);
-            checkOptimalBrightness.CheckedChanged += CheckOptimalBrightness_CheckedChanged;
-
+            if (optimalBrightness >= 0)
+            {
+                panelOptimalBrightness.Visible = true;
+                comboOptimalBrightness.DropDownStyle = ComboBoxStyle.DropDownList;
+                comboOptimalBrightness.SelectedIndex = AppConfig.Get("optimal_brightness", optimalBrightness);
+                comboOptimalBrightness.SelectedIndexChanged += OptimalBrightness_Changed;
+            }
 
             checkBWIcon.Checked = AppConfig.IsBWIcon();
             checkBWIcon.CheckedChanged += CheckBWIcon_CheckedChanged;
@@ -475,6 +478,7 @@ namespace GHelper
             checkPerKeyRGB.CheckedChanged += CheckPerKeyRGB_CheckedChanged;
 
             toolTip.SetToolTip(checkAutoToggleClamshellMode, "Disable sleep on lid close when plugged in and external monitor is connected");
+            toolTip.SetToolTip(checkNVPlatform, "Stops NVIDIA services when the discrete GPU is disabled\nand restarts them automatically when the GPU is enabled");
 
             InitCores();
             InitServices();
@@ -489,9 +493,9 @@ namespace GHelper
             AppConfig.Set("nv_platform", (checkNVPlatform.Checked ? 1 : 0));
         }
 
-        private void CheckOptimalBrightness_CheckedChanged(object? sender, EventArgs e)
+        private void OptimalBrightness_Changed(object? sender, EventArgs e)
         {
-            ScreenControl.SetOptimalBrightness(checkOptimalBrightness.Checked ? 1 : 0);
+            ScreenControl.SetOptimalBrightness(comboOptimalBrightness.SelectedIndex);
         }
 
         private void CheckPerKeyRGB_CheckedChanged(object? sender, EventArgs e)
@@ -671,7 +675,7 @@ namespace GHelper
         private void InitServices()
         {
 
-            int servicesCount = OptimizationService.GetRunningCount();
+            int servicesCount = AsusService.GetRunningCount();
 
             if (servicesCount > 0)
             {
@@ -693,12 +697,12 @@ namespace GHelper
         {
             buttonServices.Enabled = false;
 
-            if (OptimizationService.GetRunningCount() > 0)
+            if (AsusService.GetRunningCount() > 0)
             {
                 labelServices.Text = Properties.Strings.StoppingServices + " ...";
                 Task.Run(() =>
                 {
-                    OptimizationService.StopAsusServices();
+                    AsusService.StopAsusServices();
                     BeginInvoke(delegate
                     {
                         InitServices();
@@ -711,7 +715,7 @@ namespace GHelper
                 labelServices.Text = Properties.Strings.StartingServices + " ...";
                 Task.Run(() =>
                 {
-                    OptimizationService.StartAsusServices();
+                    AsusService.StartAsusServices();
                     BeginInvoke(delegate
                     {
                         InitServices();
@@ -740,10 +744,10 @@ namespace GHelper
             Program.inputDispatcher.InitBacklightTimer();
         }
 
-        private void CheckXMG_CheckedChanged(object? sender, EventArgs e)
+        private void CheckXGM_CheckedChanged(object? sender, EventArgs e)
         {
-            AppConfig.Set("xmg_light", (checkXMG.Checked ? 1 : 0));
-            XGM.Light(checkXMG.Checked);
+            AppConfig.Set("xmg_light", (checkXGM.Checked ? 1 : 0));
+            XGM.Light(checkXGM.Checked);
         }
 
         private void CheckUSBC_CheckedChanged(object? sender, EventArgs e)
